@@ -9,6 +9,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using MahApps.Metro.Controls;
+using MahApps.Metro.Controls.Dialogs;
 using TournamentManager.Enums;
 
 namespace TournamentManager.Windows
@@ -16,9 +18,10 @@ namespace TournamentManager.Windows
     /// <summary>
     /// Logika interakcji dla klasy AddUser.xaml
     /// </summary>
-    public partial class AddUser : Window
+    public partial class AddUser
     {
         public IEnumerable<string> Roles { get; }
+        public bool IsConfirmed { get; private set; }
 
         public AddUser(Permission executorRole)
         {
@@ -28,7 +31,14 @@ namespace TournamentManager.Windows
                 .ToArray();
             InitializeComponent();
         }
-        private void AddUserButton_Click(object sender, RoutedEventArgs e)
+        private async Task CloseDialogAsync()
+        {
+            if (Window.GetWindow(this) is MetroWindow metroWindow)
+            {
+                await metroWindow.HideMetroDialogAsync(this);
+            }
+        }
+        private async void AddUserButton_Click(object sender, RoutedEventArgs e)
         {
             if (string.IsNullOrWhiteSpace(usernameTextBox.Text) || string.IsNullOrWhiteSpace(passwordTextBox.Password) || roleComboBox.SelectedItem == null)
             {
@@ -41,14 +51,19 @@ namespace TournamentManager.Windows
             bool success = Database.DatabaseUsers.CreateUser(username, password, role);
             if (success)
             {
-                MessageBox.Show("Użytkownik został dodany pomyślnie.", "Sukces", MessageBoxButton.OK, MessageBoxImage.Information);
-                DialogResult = true;
-                Close();
+                IsConfirmed = true;
+                await CloseDialogAsync();
             }
             else
             {
                 MessageBox.Show("Nie udało się dodać użytkownika. Sprawdź, czy nazwa użytkownika jest unikalna.", "Błąd", MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        private async void CancelButton_Click(object sender, RoutedEventArgs e)
+        {
+            IsConfirmed = false;
+            await CloseDialogAsync();
         }
     }
 }

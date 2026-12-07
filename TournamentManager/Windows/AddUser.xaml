@@ -1,11 +1,12 @@
-﻿<Window x:Class="TournamentManager.Windows.AddUser"
+﻿<dialogs:CustomDialog x:Class="TournamentManager.Windows.AddUser"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:dialogs="clr-namespace:MahApps.Metro.Controls.Dialogs;assembly=MahApps.Metro"
         xmlns:local="clr-namespace:TournamentManager.Windows"
         mc:Ignorable="d"
-        Title="AddUser" Height="250" Width="300">
+        Title="AddUser">
     <Grid>
         <StackPanel>
             <Label Content="Nazwa użytkownika:"/>
@@ -15,6 +16,7 @@
             <Label Content="Rola:"/>
             <ComboBox Name="roleComboBox" ItemsSource="{Binding Roles, Mode=OneWay, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type local:AddUser}}}"/>
             <Button Content="Dodaj" Click="AddUserButton_Click"/>
+            <Button Content="Anuluj" Click="CancelButton_Click"/>
         </StackPanel>
     </Grid>
-</Window>
+</dialogs:CustomDialog>

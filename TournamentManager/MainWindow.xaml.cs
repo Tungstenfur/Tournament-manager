@@ -3,7 +3,7 @@ using TournamentManager.Enums;
 
 namespace TournamentManager;
 
-public partial class MainWindow : Window
+public partial class MainWindow
 {
     public MainWindow()
     {
@@ -28,7 +28,7 @@ public partial class MainWindow : Window
             Application.Current.Shutdown();
             return;
         }
-        var loginWindow = new Windows.Login();
+        /*var loginWindow = new Windows.Login();
         if (loginWindow.ShowDialog() != true)
         {
             MessageBox.Show(
@@ -36,10 +36,9 @@ public partial class MainWindow : Window
                 "Błąd", MessageBoxButton.OK, MessageBoxImage.Error);
             Application.Current.Shutdown();
             return;
-        }
+        }*/
 
         InitializeComponent();
-        DataContext = new MainWindowViewModel(
-            loginWindow.UserPermission ?? throw new InvalidOperationException());
+        DataContext = new MainWindowViewModel(Permission.Guest);
     }
 }

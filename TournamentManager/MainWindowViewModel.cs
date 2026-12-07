@@ -2,20 +2,29 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Data;
-using System.Windows.Input;
 using TournamentManager.Enums;
 using System.Collections.Specialized;
 using System.IO;
 using Microsoft.Win32;
 using TournamentManager.Database;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using MahApps.Metro.Controls.Dialogs;
 
 namespace TournamentManager;
 
-public sealed class MainWindowViewModel : INotifyPropertyChanged
+public sealed partial class MainWindowViewModel : ObservableObject
 {
-    private readonly Permission _permission;
-    private string _currentView = "Tournaments";
+    private readonly IDialogCoordinator _dialogCoordinator;
+    
+    private Permission _permission;
     private Tournament? _selectedTournament;
+
+    [ObservableProperty]
+    private string currentView = "Tournaments";
+
+    [ObservableProperty]
+    private string playersSearchText = string.Empty;
 
     public ObservableCollection<Player> Players { get; } = new(Database.DatabasePlayer.GetPlayers());
     public ICollectionView PlayersView { get; }
@@ -23,25 +32,21 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public ObservableCollection<Match> Matches { get; } = new(Database.DatabaseMatch.GetMatches());
     public ObservableCollection<User> Users { get; } = new();
 
-    public string CurrentView
+    partial void OnCurrentViewChanged(string value)
     {
-        get => _currentView;
-        private set
-        {
-            if (_currentView == value) return;
-            _currentView = value;
-            OnPropertyChanged(nameof(CurrentView));
-            OnPropertyChanged(nameof(IsPlayersVisible));
-            OnPropertyChanged(nameof(IsTournamentsVisible));
-            OnPropertyChanged(nameof(IsMatchesVisible));
-            OnPropertyChanged(nameof(IsUsersVisible));
-            OnPropertyChanged(nameof(PlayersVisibility));
-            OnPropertyChanged(nameof(TournamentsVisibility));
-            OnPropertyChanged(nameof(MatchesVisibility));
-            OnPropertyChanged(nameof(UsersVisibility));
-            OnPropertyChanged(nameof(AdministrationVisibility));
-        }
+        OnPropertyChanged(nameof(IsPlayersVisible));
+        OnPropertyChanged(nameof(IsTournamentsVisible));
+        OnPropertyChanged(nameof(IsMatchesVisible));
+        OnPropertyChanged(nameof(IsUsersVisible));
+        OnPropertyChanged(nameof(IsAdministrationVisible));
+        OnPropertyChanged(nameof(PlayersVisibility));
+        OnPropertyChanged(nameof(TournamentsVisibility));
+        OnPropertyChanged(nameof(MatchesVisibility));
+        OnPropertyChanged(nameof(UsersVisibility));
+        OnPropertyChanged(nameof(AdministrationVisibility));
     }
+
+    partial void OnPlayersSearchTextChanged(string value) => PlayersView.Refresh();
 
     public bool IsPlayersVisible => CurrentView == "Players";
     public bool IsTournamentsVisible => CurrentView == "Tournaments";
@@ -53,17 +58,6 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public Visibility MatchesVisibility => IsMatchesVisible ? Visibility.Visible : Visibility.Collapsed;
     public Visibility UsersVisibility => IsUsersVisible ? Visibility.Visible : Visibility.Collapsed;
     public Visibility AdministrationVisibility => IsAdministrationVisible ? Visibility.Visible : Visibility.Collapsed;
-    public string PlayersSearchText
-    {
-        get;
-        set
-        {
-            if (field == value) return;
-            field = value;
-            OnPropertyChanged(nameof(PlayersSearchText));
-            PlayersView.Refresh();
-        }
-    } = string.Empty;
     public bool CanViewUsers => User.CanViewUsers(_permission);
     public bool CanModifyMatches => User.CanModifyMatches(_permission);
     public bool CanAssignPlayers => User.CanAssignPlayers(_permission);
@@ -75,26 +69,9 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public bool TournamentsReadOnly => !CanEditTournaments;
     public bool MatchesReadOnly => !CanEditMatchesGrid;
 
-    public ICommand ShowPlayersCommand { get; }
-    public ICommand ShowTournamentsCommand { get; }
-    public ICommand ShowMatchesCommand { get; }
-    public ICommand ShowUsersCommand { get; }
-    public ICommand LogoutCommand { get; }
-    public ICommand ShowTournamentMatchesCommand { get; }
-    public ICommand AssignTournamentPlayersCommand { get; }
-    public ICommand GenerateRandomMatchesCommand { get; }
-    public ICommand GenerateNextRoundCommand { get; }
-    public ICommand AddUserCommand { get; }
-    public ICommand EditUserCommand { get; }
-    public ICommand DeleteUserCommand { get; }
-    public ICommand ShowAdministrationCommand { get; }
-    public ICommand ExportPlayersCommand { get; }
-    public ICommand ExportTournamentsCommand { get; }
-    public ICommand ExportMatchesCommand { get; }
-    public ICommand ExportUsersCommand { get; }
-
     public MainWindowViewModel(Permission permission)
     {
+        _dialogCoordinator = DialogCoordinator.Instance;
         _permission = permission;
         PlayersView = CollectionViewSource.GetDefaultView(Players);
         PlayersView.Filter = FilterPlayer;
@@ -110,30 +87,6 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         Tournaments.CollectionChanged += TournamentsChanged;
         Matches.CollectionChanged += MatchesChanged;
 
-        ShowPlayersCommand = new RelayCommand(() => CurrentView = "Players", () => CanEditPlayers);
-        ShowTournamentsCommand = new RelayCommand(() => CurrentView = "Tournaments");
-        ShowMatchesCommand = new RelayCommand(() => { _selectedTournament = null; CurrentView = "Matches"; });
-        ShowUsersCommand = new RelayCommand(() => CurrentView = "Users", () => CanViewUsers);
-        ShowAdministrationCommand = new RelayCommand(() => CurrentView = "Administration",()=>IsAdmin);
-        ExportPlayersCommand = new RelayCommand(()=>SaveToFile(DatabaseDump.DumpPlayers()));
-        ExportTournamentsCommand = new RelayCommand(()=>SaveToFile(DatabaseDump.DumpTournaments()));
-        ExportPlayersCommand = new RelayCommand(()=>SaveToFile(DatabaseDump.DumpPlayers()));
-        ExportMatchesCommand = new RelayCommand(()=>SaveToFile(DatabaseDump.DumpMatches()));
-        ExportUsersCommand = new RelayCommand(()=>SaveToFile(DatabaseDump.DumpUsers()));
-        LogoutCommand = new RelayCommand(Logout);
-        ShowTournamentMatchesCommand = new RelayCommand<Tournament>(tournament =>
-        {
-            _selectedTournament = tournament;
-            CurrentView = "Matches";
-        });
-        AssignTournamentPlayersCommand = new RelayCommand<Tournament>(AssignTournamentPlayers, _ => CanAssignPlayers);
-        GenerateRandomMatchesCommand = new RelayCommand(GenerateRandomMatches, () => CanModifyMatches);
-        GenerateNextRoundCommand = new RelayCommand(GenerateNextRound, () => CanModifyMatches);
-        AddUserCommand = new RelayCommand(AddUser, () => CanViewUsers);
-        EditUserCommand = new RelayCommand<User>(EditUser, user => user is not null && User.CanEditUsers(_permission, user.Role));
-        DeleteUserCommand = new RelayCommand<User>(DeleteUser,
-            user => user is not null && User.CanDeleteUsers(_permission, user.Role));
-
         foreach (var match in Matches) NormalizeMatchReferences(match);
     }
 
@@ -147,24 +100,29 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             || player.DisplayName.Contains(PlayersSearchText, StringComparison.OrdinalIgnoreCase);
     }
 
-    private void AssignTournamentPlayers(Tournament? tournament)
+    [RelayCommand(CanExecute = nameof(CanAssignTournamentPlayers))]
+    private void AssignTournamentPlayers(object? parameter)
     {
-        if (tournament is null) return;
+        if (parameter is not Tournament tournament) return;
         var window = new Windows.AssignTournamentPlayers(tournament, Players);
         if (Application.Current?.MainWindow is Window owner) window.Owner = owner;
         if (window.ShowDialog() == true)
             tournament.SetPlayersCount(Database.DatabaseTournamentPlayer.GetAssignedPlayersCount(tournament.Id));
     }
 
-    private void AddUser()
+    private bool CanAssignTournamentPlayers() => CanAssignPlayers;
+
+    [RelayCommand(CanExecute = nameof(CanViewUsersCommand))]
+    private async Task AddUser()
     {
         var window = new Windows.AddUser(_permission);
-        if (window.ShowDialog() == true) RefreshUsers();
+        await _dialogCoordinator.ShowMetroDialogAsync(this, window);
     }
 
-    private void EditUser(User? user)
+    [RelayCommand(CanExecute = nameof(CanEditUser))]
+    private void EditUser(object? parameter)
     {
-        if (user is null) return;
+        if (parameter is not User user) return;
         if (!User.CanEditUsers(_permission, user.Role)) return;
         var window = new Windows.AlterUser(_permission, user.Role)
         {
@@ -175,14 +133,21 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         if (window.ShowDialog() == true) RefreshUsers();
     }
 
-    private void DeleteUser(User? user)
+    private bool CanEditUser(object? parameter) =>
+        parameter is User user && User.CanEditUsers(_permission, user.Role);
+
+    [RelayCommand(CanExecute = nameof(CanDeleteUser))]
+    private void DeleteUser(object? parameter)
     {
-        if (user is null || MessageBox.Show($"Czy na pewno chcesz usunąć użytkownika {user.Username}?",
+        if (parameter is not User user || MessageBox.Show($"Czy na pewno chcesz usunąć użytkownika {user.Username}?",
                 "Potwierdzenie", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         if (!User.CanDeleteUsers(_permission, user.Role)) return;
         Database.DatabaseUsers.DeleteUser(user.Id);
         RefreshUsers();
     }
+
+    private bool CanDeleteUser(object? parameter) =>
+        parameter is User user && User.CanDeleteUsers(_permission, user.Role);
 
     private void RefreshUsers()
     {
@@ -190,12 +155,10 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         foreach (var user in Database.DatabaseUsers.GetUsers()) Users.Add(user);
     }
 
-    private void Logout()
-    {
-        System.Diagnostics.Process.Start(Application.ResourceAssembly.Location);
-        Application.Current.Shutdown();
-    }
+    [RelayCommand]
+    private async Task Logout() => await LoginAsync();
 
+    [RelayCommand(CanExecute = nameof(CanModifyMatchesCommand))]
     private void GenerateRandomMatches()
     {
         if (_selectedTournament is null)
@@ -229,6 +192,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         }
     }
 
+    [RelayCommand(CanExecute = nameof(CanModifyMatchesCommand))]
     private void GenerateNextRound()
     {
         if (_selectedTournament is null) return;
@@ -248,6 +212,50 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             Matches.Add(match);
         }
     }
+
+    [RelayCommand(CanExecute = nameof(CanEditPlayersCommand))]
+    private void ShowPlayers() => CurrentView = "Players";
+
+    [RelayCommand]
+    private void ShowTournaments() => CurrentView = "Tournaments";
+
+    [RelayCommand]
+    private void ShowMatches()
+    {
+        _selectedTournament = null;
+        CurrentView = "Matches";
+    }
+
+    [RelayCommand(CanExecute = nameof(CanViewUsersCommand))]
+    private void ShowUsers() => CurrentView = "Users";
+
+    [RelayCommand(CanExecute = nameof(CanShowAdministrationCommand))]
+    private void ShowAdministration() => CurrentView = "Administration";
+
+    [RelayCommand]
+    private void ShowTournamentMatches(object? parameter)
+    {
+        if (parameter is not Tournament tournament) return;
+        _selectedTournament = tournament;
+        CurrentView = "Matches";
+    }
+
+    [RelayCommand]
+    private void ExportPlayers() => SaveToFile(DatabaseDump.DumpPlayers());
+
+    [RelayCommand]
+    private void ExportTournaments() => SaveToFile(DatabaseDump.DumpTournaments());
+
+    [RelayCommand]
+    private void ExportMatches() => SaveToFile(DatabaseDump.DumpMatches());
+
+    [RelayCommand]
+    private void ExportUsers() => SaveToFile(DatabaseDump.DumpUsers());
+
+    private bool CanViewUsersCommand() => CanViewUsers;
+    private bool CanModifyMatchesCommand() => CanModifyMatches;
+    private bool CanEditPlayersCommand() => CanEditPlayers;
+    private bool CanShowAdministrationCommand() => IsAdmin;
 
     private int LatestRound(int tournamentId) => Matches.Where(m => m.Tournament?.Id == tournamentId).Select(m => m.Round).DefaultIfEmpty(0).Max();
     private void NormalizeMatchReferences(Match match)
@@ -308,9 +316,6 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         }
         foreach (Match m in e.NewItems) m.PropertyChanged += MatchChanged;
     }
-    private void OnPropertyChanged(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-    public event PropertyChangedEventHandler? PropertyChanged;
-
     private void SaveToFile(string content)
     {
         SaveFileDialog saveFileDialog = new();
@@ -320,31 +325,64 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             File.WriteAllText(saveFileDialog.FileName, content);
         }
     }
-}
 
-public sealed class RelayCommand(Action execute, Func<bool>? canExecute = null) : ICommand
-{
-    private readonly Action _execute = execute;
-    public bool CanExecute(object? parameter) => canExecute?.Invoke() ?? true;
-    public void Execute(object? parameter) => _execute();
-    public event EventHandler? CanExecuteChanged;
-}
-
-public sealed class RelayCommand<T>(Action<T?> execute, Func<T?, bool>? canExecute = null) : ICommand
-{
-    public bool CanExecute(object? parameter)
+    [RelayCommand]
+    private async Task LoginAsync()
     {
-        if (parameter is not null and not T)
-            return false;
+        var settings = new LoginDialogSettings
+        {
+            AffirmativeButtonText = "Zaloguj",
+            AnimateHide = false,
+            AnimateShow = false,
+            ColorScheme = MetroDialogColorScheme.Theme,
+            NegativeButtonVisibility = Visibility.Visible,
+            PasswordWatermark = "Hasło",
+            UsernameWatermark = "Username",
+            NegativeButtonText = "Anuluj",
+        };
+        var result = await _dialogCoordinator.ShowLoginAsync(this, "Logowanie", "Wprowadź nazwę użytkownika i hasło.", settings);
+        if (result == null) Application.Current.Shutdown();
+        else
+        {
+            var permission = DatabaseUsers.Login(result.Username, result.Password);
+            if (permission is not null)
+            {
+                _permission = permission.Value;
+                OnPropertyChanged(nameof(CanViewUsers));
+                OnPropertyChanged(nameof(CanModifyMatches));
+                OnPropertyChanged(nameof(CanAssignPlayers));
+                OnPropertyChanged(nameof(CanAddTournaments));
+                OnPropertyChanged(nameof(CanEditTournaments));
+                OnPropertyChanged(nameof(CanEditPlayers));
+                OnPropertyChanged(nameof(CanEditMatchesGrid));
+                OnPropertyChanged(nameof(IsAdmin));
+                OnPropertyChanged(nameof(TournamentsReadOnly));
+                OnPropertyChanged(nameof(MatchesReadOnly));
 
-        return canExecute?.Invoke(parameter is T value ? value : default) ?? true;
+                AssignTournamentPlayersCommand.NotifyCanExecuteChanged();
+                AddUserCommand.NotifyCanExecuteChanged();
+                EditUserCommand.NotifyCanExecuteChanged();
+                DeleteUserCommand.NotifyCanExecuteChanged();
+                GenerateRandomMatchesCommand.NotifyCanExecuteChanged();
+                GenerateNextRoundCommand.NotifyCanExecuteChanged();
+                ShowPlayersCommand.NotifyCanExecuteChanged();
+                ShowUsersCommand.NotifyCanExecuteChanged();
+                ShowAdministrationCommand.NotifyCanExecuteChanged();
+
+                if (CanViewUsers) RefreshUsers();
+                else Users.Clear();
+
+                if ((!CanEditPlayers && CurrentView == "Players")
+                    || (!CanViewUsers && CurrentView == "Users")
+                    || (!IsAdmin && CurrentView == "Administration"))
+                {
+                    CurrentView = "Tournaments";
+                }
+                return;
+            }
+            await LoginAsync();
+        }
+        
     }
-
-    public void Execute(object? parameter)
-    {
-        if (parameter is null or T)
-            execute(parameter is T value ? value : default);
-    }
-
-    public event EventHandler? CanExecuteChanged;
+    
 }

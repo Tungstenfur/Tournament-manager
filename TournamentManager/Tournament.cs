@@ -1,9 +1,15 @@
 ﻿using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace TournamentManager;
 
-public class Tournament : INotifyPropertyChanged, IEquatable<Tournament>
+public class Tournament : ObservableObject, IEquatable<Tournament>
 {
+    private string _name = string.Empty;
+    private DateOnly _date;
+    private int _players;
+    private Player? _winner;
+
     [Browsable(false)]
     public int Id { get; set; }
     [Browsable(false)]
@@ -11,60 +17,42 @@ public class Tournament : INotifyPropertyChanged, IEquatable<Tournament>
     [DisplayName("Nazwa")]
     public string Name
     {
-        get;
+        get => _name;
         set
         {
-            if (field == value) return;
-            field = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Name)));
+            if (SetProperty(ref _name, value))
+                OnPropertyChanged(nameof(DisplayName));
         }
-    } = string.Empty;
+    }
     [DisplayName("Data")]
     public DateOnly Date
     {
-        get;
-        set
-        {
-            if (field == value) return;
-            field = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Date)));
-        }
+        get => _date;
+        set => SetProperty(ref _date, value);
     }
     [DisplayName("Liczba graczy")]
     [ReadOnly(true)]
-    public int Players { get; private set; }
+    public int Players => _players;
     [DisplayName("Zwycięzca")]
     public Player? Winner
     {
-        get;
-        set
-        {
-            if (field == value) return;
-            field = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Winner)));
-        }
+        get => _winner;
+        set => SetProperty(ref _winner, value);
     }
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public Tournament(int id, string name, DateOnly date, int players, Player? winner)
     {
         Id = id;
         Name = name;
         Date = date;
-        Players = players;
+        _players = players;
         Winner = winner;
     }
     public Tournament() { }
 
     public void SetPlayersCount(int players)
     {
-        if (Players == players)
-        {
-            return;
-        }
-
-        Players = players;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Players)));
+        SetProperty(ref _players, players, nameof(Players));
     }
 
     public bool Equals(Tournament? other)

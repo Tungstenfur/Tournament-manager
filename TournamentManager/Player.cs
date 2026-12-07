@@ -1,13 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
 using System.ComponentModel;
-using System.Text;
-using TournamentManager.Enums;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace TournamentManager
 {
-    public class Player : INotifyPropertyChanged, IEquatable<Player>
+    public class Player : ObservableObject, IEquatable<Player>
     {
+        private string _name = string.Empty;
+        private string _lastName = string.Empty;
+        private DateOnly _birthDate;
+
         [Browsable(false)]
         public uint Id { get; set; }
         [Browsable(false)]
@@ -15,35 +17,28 @@ namespace TournamentManager
         [DisplayName("Imię")]
         public string Name
         {
-            get;
+            get => _name;
             set
             {
-                if (field == value) return;
-                field = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Name)));
+                if (SetProperty(ref _name, value))
+                    OnPropertyChanged(nameof(DisplayName));
             }
-        } = string.Empty;
+        }
         [DisplayName("Nazwisko")]
         public string LastName
         {
-            get;
+            get => _lastName;
             set
             {
-                if (field == value) return;
-                field = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LastName)));
+                if (SetProperty(ref _lastName, value))
+                    OnPropertyChanged(nameof(DisplayName));
             }
-        } = string.Empty;
+        }
         [DisplayName("Data urodzenia")]
         public DateOnly BirthDate
         {
-            get;
-            set
-            {
-                if (field == value) return;
-                field = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(BirthDate)));
-            }
+            get => _birthDate;
+            set => SetProperty(ref _birthDate, value);
         }
         [DisplayName("Liczba meczów")]
         public int Matches { get; }
@@ -53,7 +48,6 @@ namespace TournamentManager
         public int Losses { get; }
         [DisplayName("Punkty")]
         public int Points { get; }
-        public event PropertyChangedEventHandler? PropertyChanged;
         public Player(uint id, string name, string lastName, DateOnly birthDate, int matches, int wins, int losses, int points)
         {
             this.Id = id;
@@ -68,7 +62,6 @@ namespace TournamentManager
 
         public Player()
         {
-            
         }
 
         public bool Equals(Player? other)

@@ -1,69 +1,57 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace TournamentManager;
 
-public class Match : INotifyPropertyChanged
+public class Match : ObservableObject
 {
+    private int _round;
+    private Tournament? _tournament;
+    private Player? _player1;
+    private Player? _player2;
+    private Player? _winner;
+
     [Browsable(false)]
     public int Id { get; set; }
     [DisplayName("Runda")]
     public int Round
     {
-        get;
-        set
-        {
-            if (field == value) return;
-            field = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Round)));
-        }
+        get => _round;
+        set => SetProperty(ref _round, value);
     }
     [DisplayName("Turniej")]
     public Tournament? Tournament
     {
-        get;
-        set
-        {
-            if (field == value) return;
-            field = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Tournament)));
-        }
+        get => _tournament;
+        set => SetProperty(ref _tournament, value);
     }
     [DisplayName("Gracz 1")]
     public Player? Player1
     {
-        get;
+        get => _player1;
         set
         {
-            if (field == value) return;
-            field = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Player1)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(WinnerOptions)));
+            if (SetProperty(ref _player1, value))
+                OnPropertyChanged(nameof(WinnerOptions));
         }
     }
     [DisplayName("Gracz 2")]
     public Player? Player2
     {
-        get;
+        get => _player2;
         set
         {
-            if (field == value) return;
-            field = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Player2)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(WinnerOptions)));
+            if (SetProperty(ref _player2, value))
+                OnPropertyChanged(nameof(WinnerOptions));
         }
     }
     [DisplayName("Zwycięzca")]
     public Player? Winner
     {
-        get;
-        set
-        {
-            if (field == value) return;
-            field = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Winner)));
-        }
+        get => _winner;
+        set => SetProperty(ref _winner, value);
     }
 
     public IEnumerable<Player> WinnerOptions
@@ -88,8 +76,6 @@ public class Match : INotifyPropertyChanged
             return new[] { Player1, Player2 };
         }
     }
-    public event PropertyChangedEventHandler? PropertyChanged;
-
     public Match(int id, int round, Tournament tournament, Player player1, Player player2, Player? winner)
     {
         Id = id;

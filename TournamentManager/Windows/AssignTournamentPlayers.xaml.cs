@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace TournamentManager.Windows;
 
@@ -74,7 +75,7 @@ public partial class AssignTournamentPlayers : Window
         Close();
     }
 
-    private sealed class PlayerAssignmentItem : INotifyPropertyChanged
+    private sealed class PlayerAssignmentItem : ObservableObject
     {
         public PlayerAssignmentItem(Player player, bool isAssigned)
         {
@@ -87,19 +88,9 @@ public partial class AssignTournamentPlayers : Window
         public bool IsAssigned
         {
             get => _isAssigned;
-            set
-            {
-                if (_isAssigned == value)
-                {
-                    return;
-                }
-
-                _isAssigned = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsAssigned)));
-            }
+            set => SetProperty(ref _isAssigned, value);
         }
 
         private bool _isAssigned;
-        public event PropertyChangedEventHandler? PropertyChanged;
     }
 }
