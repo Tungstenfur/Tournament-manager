@@ -1,15 +1,23 @@
 ﻿using System;
 using TournamentManager.Enums;
+using System.Text.Json.Serialization;
+using System.ComponentModel;
 
 namespace TournamentManager
 {
-    public class User
+    public class User : INotifyPropertyChanged
     {
+        public event PropertyChangedEventHandler? PropertyChanged;
         public int Id { get; private set; }
         public string Username { get; set; }
         public string PasswordHash { get; set; }
         public string Salt { get; set; }
         public Permission Role { get; set; }
+        [JsonIgnore]
+        public string RoleDisplay => Localization.GetRole(Role);
+
+        internal void RefreshLocalizedProperties() =>
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(RoleDisplay)));
         public User(int id, string username, string passwordHash, string salt, Permission role)
         {
             Id = id;

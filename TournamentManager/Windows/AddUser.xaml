@@ -6,17 +6,17 @@
         xmlns:dialogs="clr-namespace:MahApps.Metro.Controls.Dialogs;assembly=MahApps.Metro"
         xmlns:local="clr-namespace:TournamentManager.Windows"
         mc:Ignorable="d"
-        Title="AddUser">
+        Title="{DynamicResource Users_AddTitle}">
     <Grid>
         <StackPanel>
-            <Label Content="Nazwa użytkownika:"/>
+            <Label Content="{DynamicResource Users_UsernameLabel}"/>
             <TextBox Name="usernameTextBox"/>
-            <Label Content="Hasło:"/>
+            <Label Content="{DynamicResource Users_PasswordLabel}"/>
             <PasswordBox Name="passwordTextBox"/>
-            <Label Content="Rola:"/>
-            <ComboBox Name="roleComboBox" ItemsSource="{Binding Roles, Mode=OneWay, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type local:AddUser}}}"/>
-            <Button Content="Dodaj" Click="AddUserButton_Click"/>
-            <Button Content="Anuluj" Click="CancelButton_Click"/>
+            <Label Content="{DynamicResource Users_RoleLabel}"/>
+            <ComboBox Name="roleComboBox" DisplayMemberPath="DisplayName" ItemsSource="{Binding Roles, Mode=OneWay, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type local:AddUser}}}"/>
+            <Button Content="{DynamicResource Common_Add}" Click="AddUserButton_Click"/>
+            <Button Content="{DynamicResource Common_Cancel}" Click="CancelButton_Click"/>
         </StackPanel>
     </Grid>
 </dialogs:CustomDialog>

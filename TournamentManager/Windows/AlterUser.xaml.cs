@@ -20,14 +20,14 @@ namespace TournamentManager.Windows
     public partial class AlterUser : CustomDialog
     {
         private readonly ResultDialog _resultDialog;
-        public IEnumerable<string> Roles { get; }
+        public IEnumerable<RoleOption> Roles { get; }
         public int UserId { get; set; }
         public Task<bool> Completion => _resultDialog.Completion;
         public AlterUser(Permission executorRole, Permission targetRole)
         {
             Roles = Enum.GetValues<Enums.Permission>()
                 .Where(role => User.CanEditUsers(executorRole, role) || role == targetRole)
-                .Select(role => role.ToString())
+                .Select(role => new RoleOption(role))
                 .ToArray();
             InitializeComponent();
             _resultDialog = new ResultDialog(this);
@@ -37,29 +37,29 @@ namespace TournamentManager.Windows
         {
             if(string.IsNullOrWhiteSpace(UsernameTextBox.Text))
             {
-                await _resultDialog.ShowMessageAsync("Błąd", "Nazwa użytkownika nie może być pusta.");
+                await _resultDialog.ShowMessageAsync(Localization.Get("Common_Error"), Localization.Get("Error_UsernameCannotBeEmpty"));
                 return;
             }
             if(ChangePasswordCheckBox.IsChecked == true && string.IsNullOrWhiteSpace(PasswordTextBox.Password))
             {
-                await _resultDialog.ShowMessageAsync("Błąd", "Hasło nie może być puste.");
+                await _resultDialog.ShowMessageAsync(Localization.Get("Common_Error"), Localization.Get("Error_PasswordCannotBeEmpty"));
                 return;
             }
             if(RoleComboBox.SelectedItem == null)
             {
-                await _resultDialog.ShowMessageAsync("Błąd", "Rola nie może być pusta.");
+                await _resultDialog.ShowMessageAsync(Localization.Get("Common_Error"), Localization.Get("Error_RoleCannotBeEmpty"));
                 return;
             }
             try
             {
                 if (ChangePasswordCheckBox.IsChecked == true)
-                    Database.DatabaseUsers.UpdateUser(UserId, UsernameTextBox.Text, PasswordTextBox.Password, RoleComboBox.SelectedItem.ToString()!);
+                    Database.DatabaseUsers.UpdateUser(UserId, UsernameTextBox.Text, PasswordTextBox.Password, ((RoleOption)RoleComboBox.SelectedItem).Value.ToString());
                 else
-                    Database.DatabaseUsers.UpdateUserWithoutPassword(UserId, UsernameTextBox.Text, RoleComboBox.SelectedItem.ToString()!);
+                    Database.DatabaseUsers.UpdateUserWithoutPassword(UserId, UsernameTextBox.Text, ((RoleOption)RoleComboBox.SelectedItem).Value.ToString());
             }
             catch (Exception ex)
             {
-                await _resultDialog.ShowMessageAsync("Błąd", $"Nie udało się zaktualizować użytkownika.\n{ex.Message}");
+                await _resultDialog.ShowMessageAsync(Localization.Get("Common_Error"), $"{Localization.Get("Error_UpdateUserFailed")}\n{ex.Message}");
                 return;
             }
             await _resultDialog.CompleteAsync(true);

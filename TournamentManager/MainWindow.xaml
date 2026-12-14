@@ -7,7 +7,7 @@
         xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
         xmlns:local="clr-namespace:TournamentManager"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800"
+        Title="{DynamicResource Main_Title}" Height="450" Width="800"
         Loaded="MainWindow_Loaded">
     <Window.Resources>
         <!--<Style TargetType="Button">
@@ -52,11 +52,18 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
             <StackPanel>
-                <Button FontSize="16" Command="{Binding ShowTournamentsCommand}">Turnieje</Button>
-                <Button FontSize="16" Command="{Binding ShowMatchesCommand}">Mecze</Button>
-                <Button FontSize="16" Command="{Binding ShowPlayersCommand}" IsEnabled="{Binding CanEditPlayers}">Gracze</Button>
-                <Button FontSize="16" Command="{Binding ShowUsersCommand}" IsEnabled="{Binding CanViewUsers}">Użytkownicy</Button>
-                <Button FontSize="16" Command="{Binding ShowAdministrationCommand}" IsEnabled="{Binding IsAdmin}">Administracja</Button>
+                <Button FontSize="16" Command="{Binding ShowTournamentsCommand}" Content="{DynamicResource Nav_Tournaments}"/>
+                <Button FontSize="16" Command="{Binding ShowMatchesCommand}" Content="{DynamicResource Nav_Matches}"/>
+                <Button FontSize="16" Command="{Binding ShowPlayersCommand}" IsEnabled="{Binding CanEditPlayers}" Content="{DynamicResource Nav_Players}"/>
+                <Button FontSize="16" Command="{Binding ShowUsersCommand}" IsEnabled="{Binding CanViewUsers}" Content="{DynamicResource Nav_Users}"/>
+                <Button FontSize="16" Command="{Binding ShowAdministrationCommand}" IsEnabled="{Binding IsAdmin}" Content="{DynamicResource Nav_Administration}"/>
+                <TextBlock Margin="8,16,8,4" Text="{DynamicResource Language_Label}"/>
+                <ComboBox Margin="8,0,8,4" SelectedValue="{Binding SelectedLanguage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" SelectedValuePath="Tag">
+                    <ComboBoxItem Tag="system" Content="{DynamicResource Language_System}"/>
+                    <ComboBoxItem Tag="en" Content="{DynamicResource Language_English}"/>
+                    <ComboBoxItem Tag="pl" Content="{DynamicResource Language_Polish}"/>
+                </ComboBox>
+                <Button Margin="8,0,8,4" Command="{Binding ApplyLanguageCommand}" Content="{DynamicResource Language_Save}"/>
             </StackPanel>
         <Grid Grid.Column="1">
             <Grid Name="PlayersGrid" Visibility="{Binding PlayersVisibility}">
@@ -68,9 +75,9 @@
                          Margin="0,0,0,8"
                          Height="30"
                          VerticalContentAlignment="Center"
-                         ToolTip="Szukaj po imieniu lub nazwisku"
+                         ToolTip="{DynamicResource Players_Search}"
                          Text="{Binding PlayersSearchText, UpdateSourceTrigger=PropertyChanged}"/>
-                <DataGrid Grid.Row="1" Name="PlayersDataGrid" ItemsSource="{Binding PlayersView}" AutoGenerateColumns="True" CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="True">
+                <DataGrid Grid.Row="1" Name="PlayersDataGrid" ItemsSource="{Binding PlayersView}" AutoGenerateColumns="True" AutoGeneratingColumn="PlayersDataGrid_AutoGeneratingColumn" CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="True">
                 </DataGrid>
             </Grid>
             <Grid Name="TournamentsGrid" Visibility="{Binding TournamentsVisibility}">
@@ -79,10 +86,10 @@
                 </Grid.RowDefinitions>
                 <DataGrid Name="TournamentsDataGrid" ItemsSource="{Binding Tournaments}" AutoGenerateColumns="False" CanUserAddRows="{Binding CanAddTournaments}" CanUserDeleteRows="False" IsReadOnly="{Binding TournamentsReadOnly}">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Nazwa" Binding="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                        <DataGridTextColumn Header="Data" Binding="{Binding Date, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                        <DataGridTextColumn Header="Liczba graczy" Binding="{Binding Players}" IsReadOnly="True"/>
-                        <DataGridTemplateColumn Header="Zwycięzca">
+                        <DataGridTextColumn Header="{DynamicResource Tournament_Name}" Binding="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <DataGridTextColumn Header="{DynamicResource Tournament_Date}" Binding="{Binding Date, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <DataGridTextColumn Header="{DynamicResource Tournament_Players}" Binding="{Binding Players}" IsReadOnly="True"/>
+                        <DataGridTemplateColumn Header="{DynamicResource Common_Winner}">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Winner.DisplayName}" />
@@ -96,17 +103,17 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Mecze">
+                        <DataGridTemplateColumn Header="{DynamicResource Tournament_Matches}">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Button Content="Pokaż mecze" Command="{Binding DataContext.ShowTournamentMatchesCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                    <Button Content="{DynamicResource Tournament_ShowMatches}" Command="{Binding DataContext.ShowTournamentMatchesCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Gracze">
+                        <DataGridTemplateColumn Header="{DynamicResource Nav_Players}">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Button Content="Przypisz graczy" Command="{Binding DataContext.AssignTournamentPlayersCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                    <Button Content="{DynamicResource Tournament_AssignPlayers}" Command="{Binding DataContext.AssignTournamentPlayersCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -120,7 +127,7 @@
                 </Grid.RowDefinitions>
                 <DataGrid Grid.Row="0" Name="MatchesDataGrid" ItemsSource="{Binding Matches}" AutoGenerateColumns="False" CanUserAddRows="{Binding CanModifyMatches}" CanUserDeleteRows="False" IsReadOnly="{Binding MatchesReadOnly}">
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="Turniej">
+                        <DataGridTemplateColumn Header="{DynamicResource Match_Tournament}">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Tournament.DisplayName}"/>
@@ -134,7 +141,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Gracz 1">
+                        <DataGridTemplateColumn Header="{DynamicResource Match_Player1}">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Player1.DisplayName}"/>
@@ -148,7 +155,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Gracz 2">
+                        <DataGridTemplateColumn Header="{DynamicResource Match_Player2}">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Player2.DisplayName}"/>
@@ -162,7 +169,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Zwycięzca">
+                        <DataGridTemplateColumn Header="{DynamicResource Common_Winner}">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Winner.DisplayName}" />
@@ -176,12 +183,12 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Runda" Binding="{Binding Round}" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="{DynamicResource Match_Round}" Binding="{Binding Round}" IsReadOnly="True"/>
                     </DataGrid.Columns>
                 </DataGrid>
                 <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center">
-                    <Button Content="Losuj mecze" Command="{Binding GenerateRandomMatchesCommand}"/>
-                    <Button Content="Generuj następną rundę" Command="{Binding GenerateNextRoundCommand}"/>
+                    <Button Content="{DynamicResource Match_Random}" Command="{Binding GenerateRandomMatchesCommand}"/>
+                    <Button Content="{DynamicResource Match_GenerateNextRound}" Command="{Binding GenerateNextRoundCommand}"/>
                 </StackPanel>
             </Grid>
             <Grid Name="UsersGrid" Visibility="{Binding UsersVisibility}">
@@ -191,10 +198,10 @@
                 </Grid.RowDefinitions>
                 <DataGrid Name="UsersDataGrid" ItemsSource="{Binding Users}" IsReadOnly="True" AutoGenerateColumns="False">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="ID" Width="*" Binding="{Binding Id}"/>
-                        <DataGridTextColumn Header="Nazwa użytkownika" Width="*" Binding="{Binding Username}"/>
-                        <DataGridTextColumn Header="Rola" Width="*" Binding="{Binding Role}"/>
-                        <DataGridTemplateColumn Header="Akcje" Width="*">
+                        <DataGridTextColumn Header="{DynamicResource Users_Id}" Width="*" Binding="{Binding Id}"/>
+                        <DataGridTextColumn Header="{DynamicResource Users_Username}" Width="*" Binding="{Binding Username}"/>
+                        <DataGridTextColumn Header="{DynamicResource Common_Role}" Width="*" Binding="{Binding RoleDisplay}"/>
+                        <DataGridTemplateColumn Header="{DynamicResource Common_Actions}" Width="*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Grid HorizontalAlignment="Center">
@@ -202,8 +209,8 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <Button Content="Edytuj" Margin="0,0,10,0" Command="{Binding DataContext.EditUserCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="1"/>
-                                        <Button Content="Usuń" Grid.Column="1" Margin="0" Command="{Binding DataContext.DeleteUserCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="1"/>
+                                        <Button Content="{DynamicResource Common_Edit}" Margin="0,0,10,0" Command="{Binding DataContext.EditUserCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="1"/>
+                                        <Button Content="{DynamicResource Common_Delete}" Grid.Column="1" Margin="0" Command="{Binding DataContext.DeleteUserCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="1"/>
                                     </Grid>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -211,15 +218,15 @@
                     </DataGrid.Columns>
                 </DataGrid>
                 <Grid Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <Button Name="AddUserButton" Content="Dodaj użytkownika" Width="200" Height="40" Command="{Binding AddUserCommand}" IsEnabled="{Binding CanViewUsers}"/>
+                    <Button Name="AddUserButton" Content="{DynamicResource Users_Add}" Width="200" Height="40" Command="{Binding AddUserCommand}" IsEnabled="{Binding CanViewUsers}"/>
                 </Grid>
             </Grid>
             <Grid Name="AdministrationGrid" Visibility="{Binding AdministrationVisibility}">
                 <StackPanel>
-                    <Button Content="Wyeksportuj graczy" Command="{Binding ExportPlayersCommand}"></Button>
-                    <Button Content="Wyeksportuj turnieje" Command="{Binding ExportTournamentsCommand}"></Button>
-                    <Button Content="Wyeksportuj mecze" Command="{Binding ExportMatchesCommand}"></Button>
-                    <Button Content="Wyeksportuj użytkowników" Command="{Binding ExportUsersCommand}"></Button>
+                    <Button Content="{DynamicResource Admin_ExportPlayers}" Command="{Binding ExportPlayersCommand}"></Button>
+                    <Button Content="{DynamicResource Admin_ExportTournaments}" Command="{Binding ExportTournamentsCommand}"></Button>
+                    <Button Content="{DynamicResource Admin_ExportMatches}" Command="{Binding ExportMatchesCommand}"></Button>
+                    <Button Content="{DynamicResource Admin_ExportUsers}" Command="{Binding ExportUsersCommand}"></Button>
                 </StackPanel>
             </Grid>
         </Grid>

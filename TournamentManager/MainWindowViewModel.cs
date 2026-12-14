@@ -19,9 +19,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     
     private Permission _permission;
     private Tournament? _selectedTournament;
+    private int? _authenticatedUserId;
+    private string? _savedLanguagePreference;
 
     [ObservableProperty]
     private string currentView = "Tournaments";
+
+    [ObservableProperty]
+    private string selectedLanguage = "system";
 
     [ObservableProperty]
     private string playersSearchText = string.Empty;
@@ -48,6 +53,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     partial void OnPlayersSearchTextChanged(string value) => PlayersView.Refresh();
 
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        foreach (var user in Users) user.RefreshLocalizedProperties();
+    }
+
     public bool IsPlayersVisible => CurrentView == "Players";
     public bool IsTournamentsVisible => CurrentView == "Tournaments";
     public bool IsMatchesVisible => CurrentView == "Matches";
@@ -72,6 +82,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public MainWindowViewModel(Permission permission)
     {
         _dialogCoordinator = DialogCoordinator.Instance;
+        Localization.LanguageChanged += OnLanguageChanged;
         _permission = permission;
         PlayersView = CollectionViewSource.GetDefaultView(Players);
         PlayersView.Filter = FilterPlayer;
@@ -130,7 +141,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             UserId = user.Id
         };
         dialog.UsernameTextBox.Text = user.Username;
-        dialog.RoleComboBox.SelectedItem = user.Role.ToString();
+        dialog.RoleComboBox.SelectedItem = dialog.Roles.Single(role => role.Value == user.Role);
         await _dialogCoordinator.ShowMetroDialogAsync(this, dialog);
         if (await dialog.Completion) RefreshUsers();
     }
@@ -143,8 +154,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         if (parameter is not User user) return;
         if (!User.CanDeleteUsers(_permission, user.Role)) return;
-        var result = await _dialogCoordinator.ShowMessageAsync(this, "Potwierdzenie",
-            $"Czy na pewno chcesz usunąć użytkownika {user.Username}?", MessageDialogStyle.AffirmativeAndNegative);
+        var result = await _dialogCoordinator.ShowMessageAsync(this, Localization.Get("Common_Confirm"),
+            Localization.Format("Error_DeleteUserConfirmation", user.Username), MessageDialogStyle.AffirmativeAndNegative,
+            Localization.CreateDialogSettings());
         if (result != MessageDialogResult.Affirmative) return;
         Database.DatabaseUsers.DeleteUser(user.Id);
         RefreshUsers();
@@ -162,25 +174,50 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private async Task Logout() => await LoginAsync();
 
+    [RelayCommand]
+    private async Task ApplyLanguage()
+    {
+        if (_authenticatedUserId is null) return;
+
+        var language = SelectedLanguage == "system"
+            ? null
+            : Localization.NormalizePreference(SelectedLanguage);
+        if (SelectedLanguage != "system" && language is null) return;
+
+        try
+        {
+            DatabaseUsers.UpdateLanguagePreference(_authenticatedUserId.Value, language);
+            _savedLanguagePreference = language;
+            Localization.SetLanguage(language);
+        }
+        catch (Exception)
+        {
+            SelectedLanguage = _savedLanguagePreference ?? "system";
+            await _dialogCoordinator.ShowMessageAsync(this, Localization.Get("Common_Error"),
+                Localization.Get("Error_LanguageSaveFailed"), MessageDialogStyle.Affirmative,
+                Localization.CreateDialogSettings());
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(CanModifyMatchesCommand))]
     private async Task GenerateRandomMatches()
     {
         if (_selectedTournament is null)
         {
-            await ShowMessageAsync("Brak turnieju", "Najpierw otwórz mecze wybranego turnieju.");
+            await ShowMessageAsync(Localization.Get("Common_Error"), Localization.Get("Error_NoTournament"));
             return;
         }
         var ids = Database.DatabaseTournamentPlayer.GetAssignedPlayerIds(_selectedTournament.Id).ToHashSet();
         var players = Players.Where(p => ids.Contains(p.Id)).GroupBy(p => p.Id).Select(g => g.First()).ToList();
         if (players.Count < 2)
         {
-            await ShowMessageAsync("Za mało graczy", "Do losowania potrzeba co najmniej 2 przypisanych graczy.");
+            await ShowMessageAsync(Localization.Get("Common_Error"), Localization.Get("Error_TooFewPlayers"));
             return;
         }
         var round = LatestRound(_selectedTournament.Id) + 1;
         if (Matches.Any(m => m.Tournament?.Id == _selectedTournament.Id && m.Round == round))
         {
-            await ShowMessageAsync("Nie można wygenerować rundy", $"Runda {round} już istnieje dla tego turnieju.");
+            await ShowMessageAsync(Localization.Get("Common_Error"), Localization.Format("Error_RoundExists", round));
             return;
         }
         for (var i = players.Count - 1; i > 0; i--)
@@ -205,7 +242,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             .Select(m => m.Winner!).ToList();
         if (winners.Count < 2 || winners.Count % 2 != 0)
         {
-            await ShowMessageAsync("Nieprawidłowa liczba zwycięzców", "Liczba zwycięzców musi być dodatnia i parzysta.");
+            await ShowMessageAsync(Localization.Get("Common_Error"), Localization.Get("Error_InvalidWinners"));
             return;
         }
         var nextRound = round + 1;
@@ -262,7 +299,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private bool CanShowAdministrationCommand() => IsAdmin;
 
     private Task<MessageDialogResult> ShowMessageAsync(string title, string message) =>
-        _dialogCoordinator.ShowMessageAsync(this, title, message, MessageDialogStyle.Affirmative);
+        _dialogCoordinator.ShowMessageAsync(this, title, message, MessageDialogStyle.Affirmative,
+            Localization.CreateDialogSettings());
 
     private int LatestRound(int tournamentId) => Matches.Where(m => m.Tournament?.Id == tournamentId).Select(m => m.Round).DefaultIfEmpty(0).Max();
     private void NormalizeMatchReferences(Match match)
@@ -284,7 +322,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (sender is not Match match) return;
         if (match.Player1?.Id > 0 && match.Player1.Id == match.Player2?.Id)
         {
-            await ShowMessageAsync("Nieprawidłowy mecz", "Gracz nie może grać sam ze sobą.");
+            await ShowMessageAsync(Localization.Get("Common_Error"), Localization.Get("Error_SelfMatch"));
             return;
         }
         if (match.Id == 0 && match.Tournament?.Id > 0 && match.Player1?.Id > 0 && match.Player2?.Id > 0)
@@ -325,7 +363,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void SaveToFile(string content)
     {
         SaveFileDialog saveFileDialog = new();
-        saveFileDialog.Filter = "Pliki json (*.json)|*.json";
+        saveFileDialog.Filter = Localization.Get("Export_JsonFilter");
         if (saveFileDialog.ShowDialog()==true)
         {
             File.WriteAllText(saveFileDialog.FileName, content);
@@ -335,25 +373,33 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private async Task LoginAsync()
     {
+        _authenticatedUserId = null;
+        _savedLanguagePreference = null;
+
         var settings = new LoginDialogSettings
         {
-            AffirmativeButtonText = "Zaloguj",
+            AffirmativeButtonText = Localization.Get("Login_Button"),
             AnimateHide = false,
             AnimateShow = false,
             ColorScheme = MetroDialogColorScheme.Theme,
             NegativeButtonVisibility = Visibility.Visible,
-            PasswordWatermark = "Hasło",
-            UsernameWatermark = "Username",
-            NegativeButtonText = "Anuluj",
+            PasswordWatermark = Localization.Get("Login_Password"),
+            UsernameWatermark = Localization.Get("Login_Username"),
+            NegativeButtonText = Localization.Get("Common_Cancel"),
         };
-        var result = await _dialogCoordinator.ShowLoginAsync(this, "Logowanie", "Wprowadź nazwę użytkownika i hasło.", settings);
+        var result = await _dialogCoordinator.ShowLoginAsync(this, Localization.Get("Login_Title"),
+            Localization.Get("Login_Message"), settings);
         if (result == null) Application.Current.Shutdown();
         else
         {
-            var permission = DatabaseUsers.Login(result.Username, result.Password);
-            if (permission is not null)
+            var user = DatabaseUsers.Login(result.Username, result.Password);
+            if (user is not null)
             {
-                _permission = permission.Value;
+                _authenticatedUserId = user.UserId;
+                _savedLanguagePreference = Localization.NormalizePreference(user.UiLanguage);
+                SelectedLanguage = _savedLanguagePreference ?? "system";
+                Localization.SetLanguage(_savedLanguagePreference);
+                _permission = user.Role;
                 OnPropertyChanged(nameof(CanViewUsers));
                 OnPropertyChanged(nameof(CanModifyMatches));
                 OnPropertyChanged(nameof(CanAssignPlayers));

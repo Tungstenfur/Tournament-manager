@@ -27,6 +27,6 @@ public sealed class ResultDialog
 
     public Task<MessageDialogResult> ShowMessageAsync(string title, string message) =>
         Window.GetWindow(_dialog) is MetroWindow metroWindow
-            ? metroWindow.ShowMessageAsync(title, message)
+            ? metroWindow.ShowMessageAsync(title, message, MessageDialogStyle.Affirmative, Localization.CreateDialogSettings())
             : Task.FromResult(MessageDialogResult.Negative);
 }

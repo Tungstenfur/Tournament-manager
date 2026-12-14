@@ -5,18 +5,18 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:dialogs="clr-namespace:MahApps.Metro.Controls.Dialogs;assembly=MahApps.Metro"
         mc:Ignorable="d"
-        Title="Utwórz pierwszego użytkownika">
+        Title="{DynamicResource Register_Title}">
     <Grid>
         <StackPanel>
-            <Label FontSize="20">Utwórz pierwszego użytkownika</Label>
-            <Label>Login</Label>
+            <Label FontSize="20" Content="{DynamicResource Register_Title}"/>
+            <Label Content="{DynamicResource Register_Username}"/>
             <TextBox Name="usernameBox"></TextBox>
-            <Label>Hasło</Label>
+            <Label Content="{DynamicResource Register_Password}"/>
             <PasswordBox Name="passwordBox"></PasswordBox>
-            <Label>Powtórz hasło</Label>
+            <Label Content="{DynamicResource Register_RepeatPassword}"/>
             <PasswordBox Name="repeatPasswordBox"></PasswordBox>
-            <Button Name="registerButton" Content="Zarejestruj" Click="registerButton_Click"></Button>
-            <Button Content="Anuluj" Click="CancelButton_Click"></Button>
+            <Button Name="registerButton" Content="{DynamicResource Register_Submit}" Click="registerButton_Click"></Button>
+            <Button Content="{DynamicResource Common_Cancel}" Click="CancelButton_Click"></Button>
         </StackPanel>
     </Grid>
 </dialogs:CustomDialog>

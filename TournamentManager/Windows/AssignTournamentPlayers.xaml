@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:dialogs="clr-namespace:MahApps.Metro.Controls.Dialogs;assembly=MahApps.Metro"
         mc:Ignorable="d"
-        Title="Przypisywanie graczy do turnieju">
+        Title="{DynamicResource Assign_Title}">
     <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -23,7 +23,7 @@
                  Margin="0,0,0,8"
                  Height="30"
                  VerticalContentAlignment="Center"
-                 ToolTip="Szukaj po imieniu lub nazwisku"
+                 ToolTip="{DynamicResource Players_Search}"
                  TextChanged="SearchTextBox_TextChanged"/>
 
         <DataGrid Grid.Row="2"
@@ -33,17 +33,17 @@
                   CanUserDeleteRows="False"
                   IsReadOnly="False">
             <DataGrid.Columns>
-                <DataGridCheckBoxColumn Header="Przypisany"
+                <DataGridCheckBoxColumn Header="{DynamicResource Assign_Assigned}"
                                         Binding="{Binding IsAssigned, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                <DataGridTextColumn Header="Imię" Binding="{Binding Player.Name}" IsReadOnly="True"/>
-                <DataGridTextColumn Header="Nazwisko" Binding="{Binding Player.LastName}" IsReadOnly="True"/>
-                <DataGridTextColumn Header="Data urodzenia" Binding="{Binding Player.BirthDate}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="{DynamicResource Assign_FirstName}" Binding="{Binding Player.Name}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="{DynamicResource Assign_LastName}" Binding="{Binding Player.LastName}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="{DynamicResource Assign_BirthDate}" Binding="{Binding Player.BirthDate}" IsReadOnly="True"/>
             </DataGrid.Columns>
         </DataGrid>
 
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-            <Button Content="Zapisz" Width="100" Click="SaveButton_Click"/>
-            <Button Content="Anuluj" Width="100" Click="CancelButton_Click"/>
+            <Button Content="{DynamicResource Common_Save}" Width="100" Click="SaveButton_Click"/>
+            <Button Content="{DynamicResource Common_Cancel}" Width="100" Click="CancelButton_Click"/>
         </StackPanel>
     </Grid>
 </dialogs:CustomDialog>

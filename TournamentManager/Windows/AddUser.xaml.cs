@@ -21,14 +21,14 @@ namespace TournamentManager.Windows
     public partial class AddUser : CustomDialog
     {
         private readonly ResultDialog _resultDialog;
-        public IEnumerable<string> Roles { get; }
+        public IEnumerable<RoleOption> Roles { get; }
         public Task<bool> Completion => _resultDialog.Completion;
 
         public AddUser(Permission executorRole)
         {
             Roles = Enum.GetValues<Permission>()
                 .Where(role => User.CanEditUsers(executorRole, role))
-                .Select(role => role.ToString())
+                .Select(role => new RoleOption(role))
                 .ToArray();
             InitializeComponent();
             _resultDialog = new ResultDialog(this);
@@ -37,12 +37,12 @@ namespace TournamentManager.Windows
         {
             if (string.IsNullOrWhiteSpace(usernameTextBox.Text) || string.IsNullOrWhiteSpace(passwordTextBox.Password) || roleComboBox.SelectedItem == null)
             {
-                await _resultDialog.ShowMessageAsync("Błąd", "Wszystkie pola muszą być wypełnione.");
+                await _resultDialog.ShowMessageAsync(Localization.Get("Common_Error"), Localization.Get("Error_RequiredFields"));
                 return;
             }
             string username = usernameTextBox.Text;
             string password = passwordTextBox.Password;
-            string role = roleComboBox.SelectedItem.ToString()!;
+            string role = ((RoleOption)roleComboBox.SelectedItem).Value.ToString();
             try
             {
                 bool success = Database.DatabaseUsers.CreateUser(username, password, role);
@@ -52,12 +52,12 @@ namespace TournamentManager.Windows
                 }
                 else
                 {
-                    await _resultDialog.ShowMessageAsync("Błąd", "Nie udało się dodać użytkownika. Sprawdź, czy nazwa użytkownika jest unikalna.");
+                    await _resultDialog.ShowMessageAsync(Localization.Get("Common_Error"), Localization.Get("Error_AddUserFailed"));
                 }
             }
             catch (Exception ex)
             {
-                await _resultDialog.ShowMessageAsync("Błąd", $"Nie udało się dodać użytkownika.\n{ex.Message}");
+                await _resultDialog.ShowMessageAsync(Localization.Get("Common_Error"), $"{Localization.Get("Error_AddUserFailed")}\n{ex.Message}");
             }
         }
 

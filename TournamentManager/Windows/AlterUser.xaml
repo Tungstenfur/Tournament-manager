@@ -6,18 +6,18 @@
         xmlns:dialogs="clr-namespace:MahApps.Metro.Controls.Dialogs;assembly=MahApps.Metro"
         xmlns:local="clr-namespace:TournamentManager.Windows"
         mc:Ignorable="d"
-        Title="AlterUser">
+        Title="{DynamicResource Users_EditTitle}">
     <Grid>
         <StackPanel>
-            <Label Content="Nazwa użytkownika:"/>
+            <Label Content="{DynamicResource Users_UsernameLabel}"/>
             <TextBox Name="UsernameTextBox"/>
-            <CheckBox Name="ChangePasswordCheckBox" Content="Zmień hasło"/>
-            <Label Content="Hasło:"/>
+            <CheckBox Name="ChangePasswordCheckBox" Content="{DynamicResource Users_ChangePassword}"/>
+            <Label Content="{DynamicResource Users_PasswordLabel}"/>
             <PasswordBox Name="PasswordTextBox" IsEnabled="{Binding IsChecked, ElementName=ChangePasswordCheckBox}"/>
-            <Label Content="Rola:"/>
-            <ComboBox Name="RoleComboBox" ItemsSource="{Binding Roles, Mode=OneWay, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type local:AlterUser}}}"/>
-            <Button Content="Zapisz" Click="Button_Click"/>
-            <Button Content="Anuluj" Click="CancelButton_Click"/>
+            <Label Content="{DynamicResource Users_RoleLabel}"/>
+            <ComboBox Name="RoleComboBox" DisplayMemberPath="DisplayName" ItemsSource="{Binding Roles, Mode=OneWay, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type local:AlterUser}}}"/>
+            <Button Content="{DynamicResource Common_Save}" Click="Button_Click"/>
+            <Button Content="{DynamicResource Common_Cancel}" Click="CancelButton_Click"/>
         </StackPanel>
     </Grid>
 </dialogs:CustomDialog>

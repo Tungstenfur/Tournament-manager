@@ -32,30 +32,30 @@ namespace TournamentManager.Windows
         {
             if(passwordBox.Password != repeatPasswordBox.Password)
             {
-                await _resultDialog.ShowMessageAsync("Błąd", "Hasła nie są takie same!");
+                await _resultDialog.ShowMessageAsync(Localization.Get("Common_Error"), Localization.Get("Error_PasswordMismatch"));
                 return;
             }
             if(usernameBox.Text.Length==0)
             {
-                await _resultDialog.ShowMessageAsync("Błąd", "Nazwa użytkownika nie może być pusta!");
+                await _resultDialog.ShowMessageAsync(Localization.Get("Common_Error"), Localization.Get("Error_UsernameRequired"));
                 return;
             }
             if(passwordBox.Password.Length < 8)
             {
-                await _resultDialog.ShowMessageAsync("Błąd", "Hasło musi mieć co najmniej 8 znaków!");
+                await _resultDialog.ShowMessageAsync(Localization.Get("Common_Error"), Localization.Get("Error_PasswordLength"));
                 return;
             }
             try
             {
                 if (!Database.DatabaseUsers.CreateUser(usernameBox.Text, passwordBox.Password, "superadmin"))
                 {
-                    await _resultDialog.ShowMessageAsync("Błąd", "Nie udało się utworzyć użytkownika. Sprawdź, czy nazwa użytkownika jest unikalna.");
+                    await _resultDialog.ShowMessageAsync(Localization.Get("Common_Error"), Localization.Get("Error_CreateUserFailed"));
                     return;
                 }
             }
             catch (Exception ex)
             {
-                await _resultDialog.ShowMessageAsync("Błąd", $"Nie udało się utworzyć użytkownika.\n{ex.Message}");
+                await _resultDialog.ShowMessageAsync(Localization.Get("Common_Error"), $"{Localization.Get("Error_RegistrationFailed")}\n{ex.Message}");
                 return;
             }
             await _resultDialog.CompleteAsync(true);

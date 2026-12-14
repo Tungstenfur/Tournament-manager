@@ -18,7 +18,8 @@ namespace TournamentManager.Database
                 Username VARCHAR(255) NOT NULL UNIQUE,
                 Password VARCHAR(255) NOT NULL,
                 Salt VARCHAR(255) NOT NULL,
-                Role VARCHAR(31) NOT NULL );
+                Role VARCHAR(31) NOT NULL,
+                UiLanguage VARCHAR(5) NULL );
 
                CREATE TABLE IF NOT EXISTS players (
                 id INT PRIMARY KEY AUTO_INCREMENT,
@@ -345,6 +346,7 @@ namespace TournamentManager.Database
                 END;
 
                 ALTER TABLE matches ADD COLUMN IF NOT EXISTS round INT NOT NULL DEFAULT 0;
+                ALTER TABLE Users ADD COLUMN IF NOT EXISTS UiLanguage VARCHAR(5) NULL;
 ";
 
             const string checkUsersQuery = "SELECT COUNT(*) FROM Users WHERE ROLE='superadmin'";

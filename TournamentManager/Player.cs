@@ -14,7 +14,6 @@ namespace TournamentManager
         public uint Id { get; set; }
         [Browsable(false)]
         public string DisplayName => $"{Name} {LastName}".Trim();
-        [DisplayName("Imię")]
         public string Name
         {
             get => _name;
@@ -24,7 +23,6 @@ namespace TournamentManager
                     OnPropertyChanged(nameof(DisplayName));
             }
         }
-        [DisplayName("Nazwisko")]
         public string LastName
         {
             get => _lastName;
@@ -34,19 +32,14 @@ namespace TournamentManager
                     OnPropertyChanged(nameof(DisplayName));
             }
         }
-        [DisplayName("Data urodzenia")]
         public DateOnly BirthDate
         {
             get => _birthDate;
             set => SetProperty(ref _birthDate, value);
         }
-        [DisplayName("Liczba meczów")]
         public int Matches { get; }
-        [DisplayName("Liczba wygranych")]
         public int Wins { get;  }
-        [DisplayName("Liczba przegranych")]
         public int Losses { get; }
-        [DisplayName("Punkty")]
         public int Points { get; }
         public Player(uint id, string name, string lastName, DateOnly birthDate, int matches, int wins, int losses, int points)
         {

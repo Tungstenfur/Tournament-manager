@@ -34,7 +34,7 @@ public partial class AssignTournamentPlayers : CustomDialog
         _itemsView = CollectionViewSource.GetDefaultView(_items);
         _itemsView.Filter = FilterPlayer;
         PlayersAssignmentDataGrid.ItemsSource = _itemsView;
-        TournamentLabel.Text = $"Turniej: {_tournament.Name}";
+        TournamentLabel.Text = Localization.Format("Assign_TournamentLabel", _tournament.Name);
     }
 
     private bool FilterPlayer(object item)
@@ -67,7 +67,8 @@ public partial class AssignTournamentPlayers : CustomDialog
         }
         catch (Exception ex)
         {
-            await _resultDialog.ShowMessageAsync("Błąd", $"Nie udało się zapisać przypisań graczy.\n{ex.Message}");
+            await _resultDialog.ShowMessageAsync(Localization.Get("Common_Error"),
+                $"{Localization.Get("Error_AssignmentSaveFailed")}\n{ex.Message}");
         }
     }
 
