@@ -4,18 +4,22 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
+using MahApps.Metro.Controls.Dialogs;
 
 namespace TournamentManager.Windows;
 
-public partial class AssignTournamentPlayers : Window
+public partial class AssignTournamentPlayers : CustomDialog
 {
+    private readonly ResultDialog _resultDialog;
     private readonly Tournament _tournament;
     private readonly ObservableCollection<PlayerAssignmentItem> _items;
     private readonly ICollectionView _itemsView;
+    public Task<bool> Completion => _resultDialog.Completion;
 
     public AssignTournamentPlayers(Tournament tournament, IEnumerable<Player> allPlayers)
     {
         InitializeComponent();
+        _resultDialog = new ResultDialog(this);
         _tournament = tournament;
 
         var assignedIds = Database.DatabaseTournamentPlayer.GetAssignedPlayerIds(tournament.Id)
@@ -49,7 +53,7 @@ public partial class AssignTournamentPlayers : Window
         _itemsView.Refresh();
     }
 
-    private void SaveButton_Click(object sender, RoutedEventArgs e)
+    private async void SaveButton_Click(object sender, RoutedEventArgs e)
     {
         try
         {
@@ -59,21 +63,15 @@ public partial class AssignTournamentPlayers : Window
                 .ToArray();
 
             Database.DatabaseTournamentPlayer.ReplaceAssignments(_tournament.Id, selectedPlayerIds);
-            DialogResult = true;
-            Close();
+            await _resultDialog.CompleteAsync(true);
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Nie udało się zapisać przypisań graczy.\n{ex.Message}",
-                "Błąd", MessageBoxButton.OK, MessageBoxImage.Error);
+            await _resultDialog.ShowMessageAsync("Błąd", $"Nie udało się zapisać przypisań graczy.\n{ex.Message}");
         }
     }
 
-    private void CancelButton_Click(object sender, RoutedEventArgs e)
-    {
-        DialogResult = false;
-        Close();
-    }
+    private async void CancelButton_Click(object sender, RoutedEventArgs e) => await _resultDialog.CompleteAsync(false);
 
     private sealed class PlayerAssignmentItem : ObservableObject
     {

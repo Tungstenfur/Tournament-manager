@@ -18,10 +18,11 @@ namespace TournamentManager.Windows
     /// <summary>
     /// Logika interakcji dla klasy AddUser.xaml
     /// </summary>
-    public partial class AddUser
+    public partial class AddUser : CustomDialog
     {
+        private readonly ResultDialog _resultDialog;
         public IEnumerable<string> Roles { get; }
-        public bool IsConfirmed { get; private set; }
+        public Task<bool> Completion => _resultDialog.Completion;
 
         public AddUser(Permission executorRole)
         {
@@ -30,40 +31,39 @@ namespace TournamentManager.Windows
                 .Select(role => role.ToString())
                 .ToArray();
             InitializeComponent();
-        }
-        private async Task CloseDialogAsync()
-        {
-            if (Window.GetWindow(this) is MetroWindow metroWindow)
-            {
-                await metroWindow.HideMetroDialogAsync(this);
-            }
+            _resultDialog = new ResultDialog(this);
         }
         private async void AddUserButton_Click(object sender, RoutedEventArgs e)
         {
             if (string.IsNullOrWhiteSpace(usernameTextBox.Text) || string.IsNullOrWhiteSpace(passwordTextBox.Password) || roleComboBox.SelectedItem == null)
             {
-                MessageBox.Show("Wszystkie pola muszą być wypełnione.", "Błąd", MessageBoxButton.OK, MessageBoxImage.Error);
+                await _resultDialog.ShowMessageAsync("Błąd", "Wszystkie pola muszą być wypełnione.");
                 return;
             }
             string username = usernameTextBox.Text;
             string password = passwordTextBox.Password;
             string role = roleComboBox.SelectedItem.ToString()!;
-            bool success = Database.DatabaseUsers.CreateUser(username, password, role);
-            if (success)
+            try
             {
-                IsConfirmed = true;
-                await CloseDialogAsync();
+                bool success = Database.DatabaseUsers.CreateUser(username, password, role);
+                if (success)
+                {
+                    await _resultDialog.CompleteAsync(true);
+                }
+                else
+                {
+                    await _resultDialog.ShowMessageAsync("Błąd", "Nie udało się dodać użytkownika. Sprawdź, czy nazwa użytkownika jest unikalna.");
+                }
             }
-            else
+            catch (Exception ex)
             {
-                MessageBox.Show("Nie udało się dodać użytkownika. Sprawdź, czy nazwa użytkownika jest unikalna.", "Błąd", MessageBoxButton.OK, MessageBoxImage.Error);
+                await _resultDialog.ShowMessageAsync("Błąd", $"Nie udało się dodać użytkownika.\n{ex.Message}");
             }
         }
 
         private async void CancelButton_Click(object sender, RoutedEventArgs e)
         {
-            IsConfirmed = false;
-            await CloseDialogAsync();
+            await _resultDialog.CompleteAsync(false);
         }
     }
 }

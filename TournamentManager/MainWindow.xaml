@@ -6,15 +6,9 @@
         xmlns:mah="clr-namespace:MahApps.Metro.Controls;assembly=MahApps.Metro"
         xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
         xmlns:local="clr-namespace:TournamentManager"
-        xmlns:Dialog="clr-namespace:MahApps.Metro.Controls.Dialogs;assembly=MahApps.Metro"
-        Dialog:DialogParticipation.Register="{Binding}"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <i:Interaction.Triggers>
-        <i:EventTrigger EventName="Loaded">
-            <i:InvokeCommandAction Command="{Binding LoginCommand}" />
-        </i:EventTrigger>
-    </i:Interaction.Triggers>
+        Title="MainWindow" Height="450" Width="800"
+        Loaded="MainWindow_Loaded">
     <Window.Resources>
         <!--<Style TargetType="Button">
             <Setter Property="Margin" Value="5"/>

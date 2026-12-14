@@ -101,12 +101,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(CanAssignTournamentPlayers))]
-    private void AssignTournamentPlayers(object? parameter)
+    private async Task AssignTournamentPlayers(object? parameter)
     {
         if (parameter is not Tournament tournament) return;
-        var window = new Windows.AssignTournamentPlayers(tournament, Players);
-        if (Application.Current?.MainWindow is Window owner) window.Owner = owner;
-        if (window.ShowDialog() == true)
+        var dialog = new Windows.AssignTournamentPlayers(tournament, Players);
+        await _dialogCoordinator.ShowMetroDialogAsync(this, dialog);
+        if (await dialog.Completion)
             tournament.SetPlayersCount(Database.DatabaseTournamentPlayer.GetAssignedPlayersCount(tournament.Id));
     }
 
@@ -115,33 +115,37 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanViewUsersCommand))]
     private async Task AddUser()
     {
-        var window = new Windows.AddUser(_permission);
-        await _dialogCoordinator.ShowMetroDialogAsync(this, window);
+        var dialog = new Windows.AddUser(_permission);
+        await _dialogCoordinator.ShowMetroDialogAsync(this, dialog);
+        if (await dialog.Completion) RefreshUsers();
     }
 
     [RelayCommand(CanExecute = nameof(CanEditUser))]
-    private void EditUser(object? parameter)
+    private async Task EditUser(object? parameter)
     {
         if (parameter is not User user) return;
         if (!User.CanEditUsers(_permission, user.Role)) return;
-        var window = new Windows.AlterUser(_permission, user.Role)
+        var dialog = new Windows.AlterUser(_permission, user.Role)
         {
             UserId = user.Id
         };
-        window.UsernameTextBox.Text = user.Username;
-        window.RoleComboBox.SelectedItem = user.Role.ToString();
-        if (window.ShowDialog() == true) RefreshUsers();
+        dialog.UsernameTextBox.Text = user.Username;
+        dialog.RoleComboBox.SelectedItem = user.Role.ToString();
+        await _dialogCoordinator.ShowMetroDialogAsync(this, dialog);
+        if (await dialog.Completion) RefreshUsers();
     }
 
     private bool CanEditUser(object? parameter) =>
         parameter is User user && User.CanEditUsers(_permission, user.Role);
 
     [RelayCommand(CanExecute = nameof(CanDeleteUser))]
-    private void DeleteUser(object? parameter)
+    private async Task DeleteUser(object? parameter)
     {
-        if (parameter is not User user || MessageBox.Show($"Czy na pewno chcesz usunąć użytkownika {user.Username}?",
-                "Potwierdzenie", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (parameter is not User user) return;
         if (!User.CanDeleteUsers(_permission, user.Role)) return;
+        var result = await _dialogCoordinator.ShowMessageAsync(this, "Potwierdzenie",
+            $"Czy na pewno chcesz usunąć użytkownika {user.Username}?", MessageDialogStyle.AffirmativeAndNegative);
+        if (result != MessageDialogResult.Affirmative) return;
         Database.DatabaseUsers.DeleteUser(user.Id);
         RefreshUsers();
     }
@@ -159,24 +163,24 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private async Task Logout() => await LoginAsync();
 
     [RelayCommand(CanExecute = nameof(CanModifyMatchesCommand))]
-    private void GenerateRandomMatches()
+    private async Task GenerateRandomMatches()
     {
         if (_selectedTournament is null)
         {
-            MessageBox.Show("Najpierw otwórz mecze wybranego turnieju.", "Brak turnieju", MessageBoxButton.OK, MessageBoxImage.Warning);
+            await ShowMessageAsync("Brak turnieju", "Najpierw otwórz mecze wybranego turnieju.");
             return;
         }
         var ids = Database.DatabaseTournamentPlayer.GetAssignedPlayerIds(_selectedTournament.Id).ToHashSet();
         var players = Players.Where(p => ids.Contains(p.Id)).GroupBy(p => p.Id).Select(g => g.First()).ToList();
         if (players.Count < 2)
         {
-            MessageBox.Show("Do losowania potrzeba co najmniej 2 przypisanych graczy.", "Za mało graczy", MessageBoxButton.OK, MessageBoxImage.Warning);
+            await ShowMessageAsync("Za mało graczy", "Do losowania potrzeba co najmniej 2 przypisanych graczy.");
             return;
         }
         var round = LatestRound(_selectedTournament.Id) + 1;
         if (Matches.Any(m => m.Tournament?.Id == _selectedTournament.Id && m.Round == round))
         {
-            MessageBox.Show($"Runda {round} już istnieje dla tego turnieju.", "Nie można wygenerować rundy", MessageBoxButton.OK, MessageBoxImage.Error);
+            await ShowMessageAsync("Nie można wygenerować rundy", $"Runda {round} już istnieje dla tego turnieju.");
             return;
         }
         for (var i = players.Count - 1; i > 0; i--)
@@ -193,7 +197,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(CanModifyMatchesCommand))]
-    private void GenerateNextRound()
+    private async Task GenerateNextRound()
     {
         if (_selectedTournament is null) return;
         var round = LatestRound(_selectedTournament.Id);
@@ -201,7 +205,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             .Select(m => m.Winner!).ToList();
         if (winners.Count < 2 || winners.Count % 2 != 0)
         {
-            MessageBox.Show("Liczba zwycięzców musi być dodatnia i parzysta.", "Nieprawidłowa liczba zwycięzców", MessageBoxButton.OK, MessageBoxImage.Error);
+            await ShowMessageAsync("Nieprawidłowa liczba zwycięzców", "Liczba zwycięzców musi być dodatnia i parzysta.");
             return;
         }
         var nextRound = round + 1;
@@ -257,6 +261,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private bool CanEditPlayersCommand() => CanEditPlayers;
     private bool CanShowAdministrationCommand() => IsAdmin;
 
+    private Task<MessageDialogResult> ShowMessageAsync(string title, string message) =>
+        _dialogCoordinator.ShowMessageAsync(this, title, message, MessageDialogStyle.Affirmative);
+
     private int LatestRound(int tournamentId) => Matches.Where(m => m.Tournament?.Id == tournamentId).Select(m => m.Round).DefaultIfEmpty(0).Max();
     private void NormalizeMatchReferences(Match match)
     {
@@ -271,14 +278,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (CanEditTournaments && sender is Tournament t && t.Id != 0)
             Database.DatabaseTournament.UpdateTournament(t);
     }
-    private void MatchChanged(object? sender, PropertyChangedEventArgs e)
+    private async void MatchChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (!CanModifyMatches) return;
         if (sender is not Match match) return;
         if (match.Player1?.Id > 0 && match.Player1.Id == match.Player2?.Id)
         {
-            MessageBox.Show("Gracz nie może grać sam ze sobą.", "Nieprawidłowy mecz",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            await ShowMessageAsync("Nieprawidłowy mecz", "Gracz nie może grać sam ze sobą.");
             return;
         }
         if (match.Id == 0 && match.Tournament?.Id > 0 && match.Player1?.Id > 0 && match.Player2?.Id > 0)

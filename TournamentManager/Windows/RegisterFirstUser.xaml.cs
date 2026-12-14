@@ -9,39 +9,58 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using MahApps.Metro.Controls.Dialogs;
 
 namespace TournamentManager.Windows
 {
     /// <summary>
     /// Logika interakcji dla klasy RegisterFirstUser.xaml
     /// </summary>
-    public partial class RegisterFirstUser : Window
+    public partial class RegisterFirstUser : CustomDialog
     {
+        private readonly ResultDialog _resultDialog;
+
+        public Task<bool> Completion => _resultDialog.Completion;
+
         public RegisterFirstUser()
         {
             InitializeComponent();
+            _resultDialog = new ResultDialog(this);
         }
 
-        private void registerButton_Click(object sender, RoutedEventArgs e)
+        private async void registerButton_Click(object sender, RoutedEventArgs e)
         {
             if(passwordBox.Password != repeatPasswordBox.Password)
             {
-                MessageBox.Show("Hasła nie są takie same!", "Błąd", MessageBoxButton.OK, MessageBoxImage.Error);
+                await _resultDialog.ShowMessageAsync("Błąd", "Hasła nie są takie same!");
                 return;
             }
             if(usernameBox.Text.Length==0)
             {
-                MessageBox.Show("Nazwa użytkownika nie może być pusta!", "Błąd", MessageBoxButton.OK, MessageBoxImage.Error);
+                await _resultDialog.ShowMessageAsync("Błąd", "Nazwa użytkownika nie może być pusta!");
                 return;
             }
             if(passwordBox.Password.Length < 8)
             {
-                MessageBox.Show("Hasło musi mieć co najmniej 8 znaków!", "Błąd", MessageBoxButton.OK, MessageBoxImage.Error);
+                await _resultDialog.ShowMessageAsync("Błąd", "Hasło musi mieć co najmniej 8 znaków!");
                 return;
             }
-            Database.DatabaseUsers.CreateUser(usernameBox.Text, passwordBox.Password, "superadmin");
-            DialogResult = true;
-            Close();
+            try
+            {
+                if (!Database.DatabaseUsers.CreateUser(usernameBox.Text, passwordBox.Password, "superadmin"))
+                {
+                    await _resultDialog.ShowMessageAsync("Błąd", "Nie udało się utworzyć użytkownika. Sprawdź, czy nazwa użytkownika jest unikalna.");
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                await _resultDialog.ShowMessageAsync("Błąd", $"Nie udało się utworzyć użytkownika.\n{ex.Message}");
+                return;
+            }
+            await _resultDialog.CompleteAsync(true);
         }
+
+        private async void CancelButton_Click(object sender, RoutedEventArgs e) => await _resultDialog.CompleteAsync(false);
     }
 }

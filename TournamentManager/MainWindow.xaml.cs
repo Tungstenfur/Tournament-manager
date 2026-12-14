@@ -1,4 +1,5 @@
 ﻿using System.Windows;
+using MahApps.Metro.Controls.Dialogs;
 using TournamentManager.Enums;
 
 namespace TournamentManager;
@@ -7,38 +8,37 @@ public partial class MainWindow
 {
     public MainWindow()
     {
+        InitializeComponent();
+    }
+
+    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    {
         try
         {
             if (!Database.Database.CreateDatabase())
             {
-                var registerWindow = new Windows.RegisterFirstUser();
-                if (registerWindow.ShowDialog() != true)
+                var registrationDialog = new Windows.RegisterFirstUser();
+                await this.ShowMetroDialogAsync(registrationDialog);
+                if (!await registrationDialog.Completion)
                 {
-                    MessageBox.Show(
+                    await this.ShowMessageAsync(
+                        "Błąd",
                         "Nie można kontynuować bez utworzenia pierwszego użytkownika. Aplikacja zostanie zamknięta.",
-                        "Błąd", MessageBoxButton.OK, MessageBoxImage.Error);
+                        MessageDialogStyle.Affirmative);
                     Application.Current.Shutdown();
                     return;
                 }
             }
+
+            var viewModel = new MainWindowViewModel(Permission.Guest);
+            DataContext = viewModel;
+            DialogParticipation.SetRegister(this, viewModel);
+            await viewModel.LoginCommand.ExecuteAsync(null);
         }
         catch (MySqlConnector.MySqlException)
         {
-            MessageBox.Show("Nie można połączyć się z bazą danych","Błąd!", MessageBoxButton.OK, MessageBoxImage.Error);
+            await this.ShowMessageAsync("Błąd!", "Nie można połączyć się z bazą danych.", MessageDialogStyle.Affirmative);
             Application.Current.Shutdown();
-            return;
         }
-        /*var loginWindow = new Windows.Login();
-        if (loginWindow.ShowDialog() != true)
-        {
-            MessageBox.Show(
-                "Nie można kontynuować bez zalogowania się. Aplikacja zostanie zamknięta.",
-                "Błąd", MessageBoxButton.OK, MessageBoxImage.Error);
-            Application.Current.Shutdown();
-            return;
-        }*/
-
-        InitializeComponent();
-        DataContext = new MainWindowViewModel(Permission.Guest);
     }
 }

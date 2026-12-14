@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using MahApps.Metro.Controls.Dialogs;
 using TournamentManager.Enums;
 
 namespace TournamentManager.Windows
@@ -16,10 +17,12 @@ namespace TournamentManager.Windows
     /// <summary>
     /// Logika interakcji dla klasy AlterUser.xaml
     /// </summary>
-    public partial class AlterUser : Window
+    public partial class AlterUser : CustomDialog
     {
+        private readonly ResultDialog _resultDialog;
         public IEnumerable<string> Roles { get; }
         public int UserId { get; set; }
+        public Task<bool> Completion => _resultDialog.Completion;
         public AlterUser(Permission executorRole, Permission targetRole)
         {
             Roles = Enum.GetValues<Enums.Permission>()
@@ -27,31 +30,41 @@ namespace TournamentManager.Windows
                 .Select(role => role.ToString())
                 .ToArray();
             InitializeComponent();
+            _resultDialog = new ResultDialog(this);
         }
 
-        private void Button_Click(object sender, RoutedEventArgs e)
+        private async void Button_Click(object sender, RoutedEventArgs e)
         {
             if(string.IsNullOrWhiteSpace(UsernameTextBox.Text))
             {
-                MessageBox.Show("Nazwa użytkownika nie może być pusta.");
+                await _resultDialog.ShowMessageAsync("Błąd", "Nazwa użytkownika nie może być pusta.");
                 return;
             }
             if(ChangePasswordCheckBox.IsChecked == true && string.IsNullOrWhiteSpace(PasswordTextBox.Password))
             {
-                MessageBox.Show("Hasło nie może być puste.");
+                await _resultDialog.ShowMessageAsync("Błąd", "Hasło nie może być puste.");
                 return;
             }
             if(RoleComboBox.SelectedItem == null)
             {
-                MessageBox.Show("Rola nie może być pusta.");
+                await _resultDialog.ShowMessageAsync("Błąd", "Rola nie może być pusta.");
                 return;
             }
-            if (ChangePasswordCheckBox.IsChecked==true)
-                Database.DatabaseUsers.UpdateUser(UserId, UsernameTextBox.Text, PasswordTextBox.Password, RoleComboBox.SelectedItem.ToString()!);
-            else
-                Database.DatabaseUsers.UpdateUserWithoutPassword(UserId, UsernameTextBox.Text, RoleComboBox.SelectedItem.ToString()!);
-            DialogResult = true;
-            Close();
+            try
+            {
+                if (ChangePasswordCheckBox.IsChecked == true)
+                    Database.DatabaseUsers.UpdateUser(UserId, UsernameTextBox.Text, PasswordTextBox.Password, RoleComboBox.SelectedItem.ToString()!);
+                else
+                    Database.DatabaseUsers.UpdateUserWithoutPassword(UserId, UsernameTextBox.Text, RoleComboBox.SelectedItem.ToString()!);
+            }
+            catch (Exception ex)
+            {
+                await _resultDialog.ShowMessageAsync("Błąd", $"Nie udało się zaktualizować użytkownika.\n{ex.Message}");
+                return;
+            }
+            await _resultDialog.CompleteAsync(true);
         }
+
+        private async void CancelButton_Click(object sender, RoutedEventArgs e) => await _resultDialog.CompleteAsync(false);
     }
 }
